@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "com.lyphodium.focushud.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.lyphodium.focushud.FocusHudMixinPlugin",
+  "client": [
+    "GameRendererMixin",
+    "InGameHudMixin",
+    "KeyMappingAccessor",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "ModsScreenMixin",
+    "MouseHandlerMixin",
+    "RenderSystemMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

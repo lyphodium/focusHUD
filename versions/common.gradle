@@ -1,0 +1,75 @@
+// Shared build logic for unobfuscated Minecraft 26.x subprojects.
+// Sources come from the root project, and any file that also exists under this
+// version's own src/main/java replaces the root copy.
+
+def generatedSrc = layout.buildDirectory.dir('generated-src')
+def ownSrc = file('src/main/java')
+def excludedSources = project.ext.has('excludedRootSources') ? project.ext.excludedRootSources : []
+def modVersion = project.hasProperty('mod_version') ? project.property('mod_version').toString() : project.version.toString()
+
+def prepareSources = tasks.register('prepareSources', Sync) {
+    into generatedSrc
+    from(rootProject.file('src/main/java')) {
+        exclude { details ->
+            if (details.isDirectory()) {
+                return false
+            }
+            String rel = details.relativePath.pathString
+            return excludedSources.contains(rel) || new File(ownSrc, rel).exists()
+        }
+    }
+    from(ownSrc)
+}
+
+sourceSets.main.java.srcDirs = [generatedSrc]
+
+tasks.named('compileJava') {
+    dependsOn prepareSources
+}
+
+processResources {
+    inputs.property('version', modVersion)
+    def excludeRootMixins = file('src/main/resources/focushud.mixins.json').exists()
+
+    from(rootProject.file('src/main/resources')) {
+        exclude 'fabric.mod.json'
+        if (excludeRootMixins) {
+            exclude 'focushud.mixins.json'
+        }
+    }
+    filesMatching('fabric.mod.json') {
+        filter { String line -> line.replace('${version}', modVersion) }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    manifest {
+        attributes(
+            'Automatic-Module-Name': 'com.lyphodium.focushud',
+            'Implementation-Title': 'focusHUD',
+            'Implementation-Version': modVersion,
+            'Implementation-Vendor': 'lyphodium'
+        )
+    }
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_focushud" }
+    }
+}

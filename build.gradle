@@ -1,0 +1,383 @@
+import groovy.json.JsonSlurper
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
+import javax.imageio.ImageIO
+
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+abstract class ValidateModResources extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getProcessedResourcesDirectory()
+
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getCompiledClassesDirectory()
+
+    @Input
+    abstract Property<String> getExpectedVersion()
+
+    @Input
+    abstract ListProperty<String> getExpectedMinecraftVersions()
+
+    @Input
+    abstract Property<String> getExpectedAuthor()
+
+    @Input
+    abstract MapProperty<String, String> getExpectedDependencies()
+
+    @TaskAction
+    void validateResources() {
+        File resourcesRoot = processedResourcesDirectory.get().asFile
+        Map metadata = readJsonObject(new File(resourcesRoot, 'fabric.mod.json'), 'Fabric metadata')
+
+        verify(metadata.schemaVersion == 1, 'fabric.mod.json must use schemaVersion 1.')
+        verify(metadata.id == 'focushud', 'fabric.mod.json must keep the mod id "focushud".')
+        verify(metadata.version == expectedVersion.get(),
+                "fabric.mod.json version must expand to ${expectedVersion.get()}, got ${metadata.version}.")
+        verify(metadata.environment == 'client', 'focusHUD must remain a client-only mod.')
+        verify(metadata.authors instanceof List && metadata.authors.contains(expectedAuthor.get()),
+                "fabric.mod.json must list ${expectedAuthor.get()} as an author.")
+        verify(metadata.contributors instanceof List && metadata.contributors.contains('Ambar-Bochka Team'),
+                'fabric.mod.json must list Ambar-Bochka Team as a contributor.')
+        verify(metadata.license == 'All-Rights-Reserved',
+                "fabric.mod.json must use license All-Rights-Reserved, got ${metadata.license}.")
+        verify(metadata.contact instanceof Map
+                && metadata.contact.homepage && metadata.contact.sources && metadata.contact.issues,
+                'fabric.mod.json must declare contact homepage, sources, and issues.')
+        verify(metadata.depends instanceof Map, 'fabric.mod.json must declare its runtime dependencies.')
+        verify(metadata.depends.keySet().equals(['fabricloader', 'java', 'minecraft'] as Set),
+                "focusHUD must depend only on fabricloader, java, and minecraft, got ${metadata.depends.keySet()}.")
+        verify(metadata.depends.minecraft instanceof List
+                && new ArrayList<>(metadata.depends.minecraft) == new ArrayList<>(expectedMinecraftVersions.get()),
+                "fabric.mod.json must target Minecraft ${expectedMinecraftVersions.get()} exactly, " +
+                        "got ${metadata.depends.minecraft}.")
+        for (Map.Entry<String, String> dependency : expectedDependencies.get().entrySet()) {
+            verify(metadata.depends[dependency.key] == dependency.value,
+                    "fabric.mod.json dependency ${dependency.key} must be ${dependency.value}, " +
+                            "got ${metadata.depends[dependency.key]}.")
+        }
+        verify(metadata.suggests instanceof Map
+                && metadata.suggests.modmenu == '*'
+                && metadata.suggests.yet_another_config_lib_v3 == '*',
+                'fabric.mod.json must suggest modmenu and yet_another_config_lib_v3.')
+
+        validateIcon(resourcesRoot, metadata.icon)
+        validateEntrypoints(compiledClassesDirectory.get().asFile, metadata.entrypoints)
+        validateMixins(resourcesRoot, compiledClassesDirectory.get().asFile, metadata.mixins)
+        validateTranslations(resourcesRoot)
+    }
+
+    private static void validateIcon(File resourcesRoot, Object iconPathValue) {
+        verify(iconPathValue instanceof String && !iconPathValue.isBlank(),
+                'fabric.mod.json must declare an icon path.')
+
+        File iconFile = resolveResource(resourcesRoot, (String) iconPathValue, 'Mod icon')
+        def image
+        try {
+            image = ImageIO.read(iconFile)
+        } catch (IOException exception) {
+            throw new GradleException("Unable to read mod icon ${iconFile}: ${exception.message}", exception)
+        }
+
+        verify(image != null, "Mod icon is not a supported image: ${iconFile}.")
+        verify(image.width == image.height, "Mod icon must be square, got ${image.width}x${image.height}.")
+        verify(image.width >= 64, "Mod icon must be at least 64x64, got ${image.width}x${image.height}.")
+    }
+
+    private static void validateEntrypoints(File classesRoot, Object entrypointsValue) {
+        verify(entrypointsValue instanceof Map && !entrypointsValue.isEmpty(),
+                'fabric.mod.json must declare at least one entrypoint.')
+
+        entrypointsValue.each { type, entries ->
+            verify(entries instanceof List && !entries.isEmpty(),
+                    "Entrypoint group ${type} must not be empty.")
+            entries.each { entry ->
+                Object classNameValue = entry instanceof Map ? entry.value : entry
+                verify(classNameValue instanceof String && !classNameValue.isBlank(),
+                        "Invalid ${type} entrypoint: ${entry}.")
+                verifyClassExists(classesRoot, (String) classNameValue, "${type} entrypoint")
+            }
+        }
+    }
+
+    private static void validateMixins(File resourcesRoot, File classesRoot, Object mixinEntriesValue) {
+        verify(mixinEntriesValue instanceof List && !mixinEntriesValue.isEmpty(),
+                'fabric.mod.json must declare at least one mixin configuration.')
+
+        mixinEntriesValue.each { entry ->
+            Object configPathValue = entry instanceof Map ? entry.config : entry
+            verify(configPathValue instanceof String && !configPathValue.isBlank(),
+                    "Invalid mixin configuration entry: ${entry}.")
+
+            File mixinFile = resolveResource(resourcesRoot, (String) configPathValue, 'Mixin configuration')
+            Map mixinConfig = readJsonObject(mixinFile, "Mixin configuration ${configPathValue}")
+            verify(mixinConfig.required == true, "${configPathValue} must remain required.")
+            verify(mixinConfig.package instanceof String && !mixinConfig.package.isBlank(),
+                    "${configPathValue} must declare a mixin package.")
+
+            boolean hasMixins = ['mixins', 'client', 'server'].any { key ->
+                mixinConfig[key] instanceof List && !mixinConfig[key].isEmpty()
+            }
+            verify(hasMixins, "${configPathValue} does not list any mixin classes.")
+
+            ['mixins', 'client', 'server'].each { key ->
+                if (mixinConfig[key] instanceof List) {
+                    mixinConfig[key].each { mixinName ->
+                        verify(mixinName instanceof String && !mixinName.isBlank(),
+                                "Invalid mixin name in ${configPathValue}: ${mixinName}.")
+                        String className = mixinName.startsWith("${mixinConfig.package}.")
+                                ? mixinName
+                                : "${mixinConfig.package}.${mixinName}"
+                        verifyClassExists(classesRoot, className, 'Mixin class')
+                    }
+                }
+            }
+        }
+    }
+
+    private static void verifyClassExists(File classesRoot, String className, String label) {
+        String relativeClassPath = className.replace('.', '/') + '.class'
+        File classFile = new File(classesRoot, relativeClassPath)
+        verify(classFile.isFile(), "${label} is missing from compiled output: ${className}.")
+    }
+
+    private static void validateTranslations(File resourcesRoot) {
+        Map<String, Map> translations = [:]
+        ['en_us', 'ru_ru'].each { locale ->
+            File languageFile = resolveResource(
+                    resourcesRoot,
+                    "assets/focushud/lang/${locale}.json",
+                    "${locale} translations"
+            )
+            Map translation = readJsonObject(languageFile, "${locale} translations")
+            translation.each { key, value ->
+                verify(key instanceof String && !key.isBlank(),
+                        "Unexpected translation key in ${locale}: ${key}.")
+                verify(value instanceof String && !value.isBlank(),
+                        "Translation ${key} in ${locale} must be a non-empty string.")
+                verify(!value.contains('\u2014') && !value.contains('\u2013'),
+                        "Translation ${key} in ${locale} must not contain em/en dashes.")
+            }
+            translations[locale] = translation
+        }
+
+        Set<String> englishKeys = new TreeSet<>(translations.en_us.keySet())
+        Set<String> russianKeys = new TreeSet<>(translations.ru_ru.keySet())
+        Set<String> missingInRussian = new TreeSet<>(englishKeys)
+        missingInRussian.removeAll(russianKeys)
+        Set<String> missingInEnglish = new TreeSet<>(russianKeys)
+        missingInEnglish.removeAll(englishKeys)
+
+        verify(missingInRussian.isEmpty() && missingInEnglish.isEmpty(),
+                "Translation key mismatch. Missing in ru_ru: ${missingInRussian}; " +
+                        "missing in en_us: ${missingInEnglish}.")
+    }
+
+    private static File resolveResource(File resourcesRoot, String relativePath, String label) {
+        File resource = new File(resourcesRoot, relativePath)
+        try {
+            File canonicalRoot = resourcesRoot.canonicalFile
+            File canonicalResource = resource.canonicalFile
+            verify(canonicalResource.toPath().startsWith(canonicalRoot.toPath()),
+                    "${label} path escapes the resources directory: ${relativePath}.")
+            verify(canonicalResource.isFile(), "${label} is missing: ${relativePath}.")
+            return canonicalResource
+        } catch (IOException exception) {
+            throw new GradleException("Unable to resolve ${label.toLowerCase()}: ${relativePath}.", exception)
+        }
+    }
+
+    private static Map readJsonObject(File file, String label) {
+        verify(file.isFile(), "${label} is missing: ${file}.")
+        String jsonText = file.getText('UTF-8')
+        validateJsonStringControls(jsonText, label, file)
+        Object parsed
+        try {
+            parsed = new JsonSlurper().parseText(jsonText)
+        } catch (Exception exception) {
+            throw new GradleException("${label} is not valid JSON: ${file}: ${exception.message}", exception)
+        }
+
+        verify(parsed instanceof Map, "${label} must contain a JSON object: ${file}.")
+        return (Map) parsed
+    }
+
+    private static void validateJsonStringControls(String jsonText, String label, File file) {
+        boolean inString = false
+        boolean escaped = false
+        for (int index = 0; index < jsonText.length(); index++) {
+            char character = jsonText.charAt(index)
+            if (!inString) {
+                if (character == '"') {
+                    inString = true
+                }
+                continue
+            }
+
+            if (character < 0x20) {
+                throw new GradleException(
+                        "${label} contains an unescaped control character at offset ${index}: ${file}."
+                )
+            }
+            if (escaped) {
+                escaped = false
+            } else if (character == '\\') {
+                escaped = true
+            } else if (character == '"') {
+                inString = false
+            }
+        }
+    }
+
+    private static void verify(boolean condition, String message) {
+        if (!condition) {
+            throw new GradleException(message)
+        }
+    }
+}
+
+def modVersion = providers.gradleProperty('mod_version').get()
+def minecraftVersion = providers.gradleProperty('minecraft_version').get()
+def loaderVersion = providers.gradleProperty('loader_version').get()
+def fabricApiVersion = providers.gradleProperty('fabric_api_version').get()
+def supportedMinecraftVersions = ['26.4', '26.4.1']
+def modMenuVersion = providers.gradleProperty('modmenu_version').get()
+def yaclVersion = providers.gradleProperty('yacl_version').get()
+def archiveBaseName = providers.gradleProperty('archives_base_name').get()
+def modAuthor = 'lyphodium'
+def targetJavaVersion = 25
+
+version = "${modVersion}+mc26.4"
+group = providers.gradleProperty('maven_group').get()
+
+base {
+    archivesName = archiveBaseName
+}
+
+repositories {
+    maven {
+        name = 'Fabric'
+        url = uri('https://maven.fabricmc.net/')
+        content {
+            includeGroupByRegex('net\\.fabricmc(\\..*)?')
+        }
+    }
+    maven {
+        name = 'TerraformersMC'
+        url = uri('https://maven.terraformersmc.com/releases/')
+        content {
+            includeGroup('com.terraformersmc')
+        }
+    }
+    maven {
+        name = 'Xander Maven'
+        url = uri('https://maven.isxander.dev/releases/')
+        content {
+            includeGroup('dev.isxander')
+            // YACL publishes its Quilt parser runtime dependencies here as well.
+            includeGroup('org.quiltmc.parsers')
+        }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+
+    compileOnly "com.terraformersmc:modmenu:${modMenuVersion}"
+    compileOnly "dev.isxander:yet-another-config-lib:${yaclVersion}"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = targetJavaVersion
+}
+
+tasks.named('processResources') {
+    inputs.property('version', modVersion)
+    filesMatching('fabric.mod.json') {
+        // Literal replacement preserves JSON escapes such as "\\n". Groovy
+        // template expansion would turn them into invalid raw control chars.
+        filter { String line -> line.replace('${version}', modVersion) }
+    }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar') {
+    manifest {
+        attributes(
+                'Automatic-Module-Name': 'com.lyphodium.focushud',
+                'Implementation-Title': 'focusHUD',
+                'Implementation-Version': modVersion,
+                'Implementation-Vendor': modAuthor
+        )
+    }
+    from(layout.projectDirectory.file('LICENSE')) {
+        rename { "LICENSE_${archiveBaseName}" }
+    }
+}
+
+def validateModResources = tasks.register('validateModResources', ValidateModResources) {
+    group = 'verification'
+    description = 'Validates release metadata, translations, icon and mixin resources.'
+    dependsOn(tasks.named('classes'))
+    processedResourcesDirectory.set(layout.buildDirectory.dir('resources/main'))
+    compiledClassesDirectory.set(layout.buildDirectory.dir('classes/java/main'))
+    expectedVersion.set(modVersion)
+    expectedMinecraftVersions.set(supportedMinecraftVersions)
+    expectedAuthor.set(modAuthor)
+    expectedDependencies.set([
+            fabricloader : ">=${loaderVersion}",
+            java         : ">=${targetJavaVersion}"
+    ])
+}
+
+tasks.named('check') {
+    dependsOn(validateModResources)
+}
+
+// Loom's dev-launch argument files are not restored by Gradle's
+// configuration cache after clean. Keep normal builds cached, but force the
+// client launch graph through configuration so runClient is always usable.
+tasks.named('runClient') {
+    notCompatibleWithConfigurationCache('Fabric Loom dev-launch argument files must be regenerated.')
+}
+
+tasks.register('collectReleases', Sync) {
+    group = 'build'
+    description = 'Collects release JARs from the root project and all version subprojects.'
+    into layout.buildDirectory.dir('releases')
+    from(tasks.named('jar').flatMap { it.archiveFile })
+    subprojects.each { sub ->
+        if (sub.path.startsWith(':versions:mc')) {
+            def jarTaskName = sub.path.startsWith(':versions:mc1.') ? 'remapJar' : 'jar'
+            dependsOn("${sub.path}:${jarTaskName}")
+            from(sub.tasks.named(jarTaskName).flatMap { it.archiveFile })
+        }
+    }
+}

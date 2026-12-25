@@ -1,0 +1,31 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${mod_version}+mc26.3"
+group = providers.gradleProperty('maven_group').get()
+
+repositories {
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/releases/'
+    }
+    maven {
+        name = 'Xander Maven'
+        url = 'https://maven.isxander.dev/releases/'
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    compileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+}
+
+apply from: "${rootDir}/versions/common.gradle"
+
+base {
+    archivesName = 'focushud'
+}

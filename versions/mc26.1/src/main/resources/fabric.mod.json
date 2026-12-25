@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "focushud",
+  "version": "${version}",
+  "name": "focusHUD",
+  "description": "Smoothly dims the HUD when you are idle or unfocused, with configurable timing, opacity, easing curves, and activity triggers.",
+  "icon": "assets/focushud/icon.png",
+  "authors": [
+    "lyphodium"
+  ],
+  "contributors": [
+    "Ambar-Bochka Team"
+  ],
+  "license": "All-Rights-Reserved",
+  "contact": {
+    "homepage": "https://github.com/lyphodium/focusHUD",
+    "sources": "https://github.com/lyphodium/focusHUD",
+    "issues": "https://github.com/lyphodium/focusHUD/issues"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.lyphodium.focushud.FocusHudClient"
+    ],
+    "modmenu": [
+      "com.lyphodium.focushud.compat.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "focushud.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "java": ">=25",
+    "minecraft": "~26.1"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "yet_another_config_lib_v3": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "badges": [],
+      "links": {
+        "modmenu.github_releases": "https://github.com/lyphodium/focusHUD/releases",
+        "modmenu.modrinth": "https://modrinth.com/user/lyphodium"
+      }
+    },
+    "team": "Ambar-Bochka Team"
+  }
+}
