@@ -2,11 +2,11 @@
 
 <img src="docs/title.png" width="520" alt="focusHUD" />
 
-**Smooth automatic HUD dimming for Minecraft Fabric**
+**Smooth automatic HUD dimming for Minecraft (Fabric, Quilt, NeoForge, Forge 1.20.1)**
 
 [English](README.md) | [Русский](README.ru.md)
 
-![Fabric](https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square)
+![Loaders](https://img.shields.io/badge/loaders-Fabric%20|%20Quilt%20|%20NeoForge%20|%20Forge%201.20.1-dbd0b4?style=flat-square)
 ![Minecraft](https://img.shields.io/badge/minecraft-1.20.1%20|%201.21.x%20|%2026.x-5b8731?style=flat-square)
 ![Client](https://img.shields.io/badge/side-client-4f9ec4?style=flat-square)
 ![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-b06c1e?style=flat-square)
@@ -40,27 +40,30 @@ Keeps your screen clean by smoothly dimming the HUD when you are idle or when th
 - Always-dim mode for a consistently quiet HUD
 - Selectable mouse click, hotbar change, and interface key triggers
 - Optional vanilla-only mode to leave modded overlays untouched
-- In-game settings via optional **Mod Menu** + **YetAnotherConfigLib (YACL)** with animated previews
+- In-game settings via optional **YetAnotherConfigLib (YACL)** (plus **Mod Menu** on Fabric/Quilt) with animated previews
 - English and Russian translations
 
 ## Downloads
 
-| Minecraft | File | Java |
-| --- | --- | :---: |
-| `26.4`, `26.4.1` | `focushud-1.1.0+mc26.4.jar` | 25 |
-| `26.3` | `focushud-1.1.0+mc26.3.jar` | 25 |
-| `26.2` | `focushud-1.1.0+mc26.2.jar` | 25 |
-| `26.1` - `26.1.2` | `focushud-1.1.0+mc26.1.jar` | 25 |
-| `1.21.11` | `focushud-1.1.0+mc1.21.11.jar` | 21 |
-| `1.21.4` | `focushud-1.1.0+mc1.21.4.jar` | 21 |
-| `1.21.1` | `focushud-1.1.0+mc1.21.1.jar` | 21 |
-| `1.20.1` | `focushud-1.1.0+mc1.20.1.jar` | 17 |
+| Minecraft | Fabric / Quilt | NeoForge | Forge / Legacy NeoForge | Java |
+| --- | --- | --- | --- | :---: |
+| `26.4`, `26.4.1` | `focushud-1.2.0+mc26.4.jar` | `focushud-1.2.0+mc26.4-neoforge.jar` | - | 25 |
+| `26.3` | `focushud-1.2.0+mc26.3.jar` | `focushud-1.2.0+mc26.3-neoforge.jar` | - | 25 |
+| `26.2` | `focushud-1.2.0+mc26.2.jar` | `focushud-1.2.0+mc26.2-neoforge.jar` | - | 25 |
+| `26.1` - `26.1.2` | `focushud-1.2.0+mc26.1.jar` | `focushud-1.2.0+mc26.1-neoforge.jar` | - | 25 |
+| `1.21.11` | `focushud-1.2.0+mc1.21.11.jar` | `focushud-1.2.0+mc1.21.11-neoforge.jar` | - | 21 |
+| `1.21.4` | `focushud-1.2.0+mc1.21.4.jar` | `focushud-1.2.0+mc1.21.4-neoforge.jar` | - | 21 |
+| `1.21.1` | `focushud-1.2.0+mc1.21.1.jar` | `focushud-1.2.0+mc1.21.1-neoforge.jar` | - | 21 |
+| `1.20.1` | `focushud-1.2.0+mc1.20.1.jar` | - | `focushud-1.2.0+mc1.20.1-forge.jar` | 17 |
 
-No required dependencies beyond Fabric Loader. Mod Menu and YACL are optional.
+No required dependencies beyond the mod loader. Mod Menu (Fabric/Quilt) and YACL are optional.
+
+- **Quilt**: use the Fabric JAR (`fabricloader >=0.19.0` on `26.x`, compatible with Quilt Loader `0.30.2+`).
+- **Forge 1.20.1**: `focushud-1.2.0+mc1.20.1-forge.jar` supports both Minecraft Forge `47.4.x` and legacy NeoForge `1.20.1` (`47.1.x`).
 
 ## Settings
 
-Open **Mod Menu -> focusHUD -> Configure** or edit `config/focushud.json`:
+Open **Mod Menu -> focusHUD -> Configure** (Fabric/Quilt), **Mods -> focusHUD -> Config** (NeoForge/Forge), or edit `config/focushud.json`:
 
 | Option | Default | Description |
 | --- | :---: | --- |

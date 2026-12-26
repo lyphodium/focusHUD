@@ -30,7 +30,7 @@
     "focushud.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.20.1",
+    "fabricloader": ">=0.19.0",
     "java": ">=25",
     "minecraft": "~26.1"
   },
@@ -43,7 +43,8 @@
       "badges": [],
       "links": {
         "modmenu.github_releases": "https://github.com/lyphodium/focusHUD/releases",
-        "modmenu.modrinth": "https://modrinth.com/user/lyphodium"
+        "modmenu.modrinth": "https://modrinth.com/mod/focushud",
+        "modmenu.curseforge": "https://www.curseforge.com/minecraft/mc-mods/focushud"
       }
     },
     "team": "Ambar-Bochka Team"

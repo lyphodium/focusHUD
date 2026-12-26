@@ -15,6 +15,8 @@ import javax.imageio.ImageIO
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+    id 'net.neoforged.moddev' version '2.0.151' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.151' apply false
 }
 
 abstract class ValidateModResources extends DefaultTask {
@@ -352,7 +354,7 @@ def validateModResources = tasks.register('validateModResources', ValidateModRes
     expectedMinecraftVersions.set(supportedMinecraftVersions)
     expectedAuthor.set(modAuthor)
     expectedDependencies.set([
-            fabricloader : ">=${loaderVersion}",
+            fabricloader : ">=0.19.0",
             java         : ">=${targetJavaVersion}"
     ])
 }
@@ -370,7 +372,7 @@ tasks.named('runClient') {
 
 tasks.register('collectReleases', Sync) {
     group = 'build'
-    description = 'Collects release JARs from the root project and all version subprojects.'
+    description = 'Collects release JARs from the root project and all version/loader subprojects.'
     into layout.buildDirectory.dir('releases')
     from(tasks.named('jar').flatMap { it.archiveFile })
     subprojects.each { sub ->
@@ -378,6 +380,12 @@ tasks.register('collectReleases', Sync) {
             def jarTaskName = sub.path.startsWith(':versions:mc1.') ? 'remapJar' : 'jar'
             dependsOn("${sub.path}:${jarTaskName}")
             from(sub.tasks.named(jarTaskName).flatMap { it.archiveFile })
+        } else if (sub.path.startsWith(':loaders:neoforge:mc')) {
+            dependsOn("${sub.path}:jar")
+            from(sub.tasks.named('jar').flatMap { it.archiveFile })
+        } else if (sub.path.startsWith(':loaders:forge:mc')) {
+            dependsOn("${sub.path}:reobfJar")
+            from(sub.layout.buildDirectory.file("libs/${sub.base.archivesName.get()}-${sub.version}.jar"))
         }
     }
 }

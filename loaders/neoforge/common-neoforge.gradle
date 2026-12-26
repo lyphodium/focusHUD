@@ -1,0 +1,143 @@
+// Shared build logic for NeoForge targets (1.21.1 - 26.4.x).
+// Reuses shared core sources from root src/main/java, NeoForge platform code from
+// loaders/neoforge/src/main/java, and version-specific overrides from each subproject.
+
+def generatedSrc = layout.buildDirectory.dir('generated-src')
+def rootJava = rootProject.file('src/main/java')
+def nfJava = rootProject.file('loaders/neoforge/src/main/java')
+def versionJava = project.ext.has('sharedVersionSrc') ? file(project.ext.sharedVersionSrc) : null
+def ownSrc = file('src/main/java')
+def javaRelease = project.hasProperty('java_release') ? project.property('java_release').toInteger() : 25
+def modVersion = project.property('mod_version').toString()
+def mcTag = project.property('mc_tag').toString()
+def nfVersion = project.property('neoforge_version').toString()
+def yaclVersion = project.property('yacl_version').toString()
+def excludedSources = [
+    'com/lyphodium/focushud/FocusHudMixinPlugin.java',
+    'com/lyphodium/focushud/compat/ModMenuIntegration.java',
+    'com/lyphodium/focushud/compat/ModMenuHeadRenderer.java',
+    'com/lyphodium/focushud/mixin/ModsScreenMixin.java',
+    'com/lyphodium/focushud/mixin/MouseHandlerMixin.java'
+] + (project.ext.has('excludedRootSources') ? project.ext.excludedRootSources : [])
+
+def prepareSources = tasks.register('prepareSources', Sync) {
+    into generatedSrc
+    from(rootJava) {
+        exclude { details ->
+            if (details.isDirectory()) return false
+            String rel = details.relativePath.pathString
+            if (excludedSources.contains(rel)) return true
+            if (new File(ownSrc, rel).exists()) return true
+            if (new File(nfJava, rel).exists()) return true
+            if (versionJava != null && new File(versionJava, rel).exists()) return true
+            return false
+        }
+    }
+    if (versionJava != null) {
+        from(versionJava) {
+            exclude { details ->
+                if (details.isDirectory()) return false
+                String rel = details.relativePath.pathString
+                if (excludedSources.contains(rel)) return true
+                if (new File(ownSrc, rel).exists()) return true
+                if (new File(nfJava, rel).exists()) return true
+                return false
+            }
+        }
+    }
+    from(nfJava) {
+        exclude { details ->
+            !details.isDirectory() && new File(ownSrc, details.relativePath.pathString).exists()
+        }
+    }
+    from(ownSrc)
+}
+
+sourceSets.main.java.srcDirs = [generatedSrc]
+
+tasks.named('compileJava') {
+    dependsOn prepareSources
+}
+
+version = "${modVersion}+mc${mcTag}-neoforge"
+group = providers.gradleProperty('maven_group').get()
+
+base {
+    archivesName = 'focushud'
+}
+
+repositories {
+    maven {
+        name = 'Xander Maven'
+        url = uri('https://maven.isxander.dev/releases/')
+        content {
+            includeGroup('dev.isxander')
+            includeGroup('org.quiltmc.parsers')
+        }
+    }
+    mavenCentral()
+}
+
+neoForge {
+    version = nfVersion
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+        }
+    }
+
+    mods {
+        focushud {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    compileOnly "dev.isxander:yet-another-config-lib:${yaclVersion}"
+}
+
+processResources {
+    inputs.property('version', modVersion)
+    from(rootProject.file('src/main/resources')) {
+        exclude 'fabric.mod.json'
+        exclude 'focushud.mixins.json'
+    }
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line -> line.replace('${version}', modVersion) }
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaRelease < 21 ? 21 : javaRelease)
+    }
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaRelease
+}
+
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+jar {
+    manifest {
+        attributes(
+            'Automatic-Module-Name': 'com.lyphodium.focushud',
+            'Implementation-Title': 'focusHUD',
+            'Implementation-Version': modVersion,
+            'Implementation-Vendor': 'lyphodium'
+        )
+    }
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_focushud" }
+    }
+}

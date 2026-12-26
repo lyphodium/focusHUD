@@ -1,0 +1,7 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+ext.sharedVersionSrc = "${rootDir}/versions/mc1.21.11/src/main/java"
+
+apply from: "${rootDir}/loaders/neoforge/common-neoforge.gradle"

@@ -8,6 +8,7 @@ public final class LegacyHudShaderState {
     private static boolean inHud;
     private static boolean allowModded;
     private static int vanillaDepth;
+    private static int moddedDepth;
     private static float hudAlpha = 1.0f;
     private static boolean applyingInternal;
     private static float savedR = 1.0f;
@@ -29,6 +30,7 @@ public final class LegacyHudShaderState {
         inHud = active;
         allowModded = allowModdedHud;
         vanillaDepth = 0;
+        moddedDepth = 0;
         hudAlpha = Float.isFinite(alpha) ? Mth.clamp(alpha, 0.0f, 1.0f) : 1.0f;
         if (inHud && allowModded && hudAlpha < 0.999f) {
             flush();
@@ -44,6 +46,7 @@ public final class LegacyHudShaderState {
         boolean restore = inHud && hudAlpha < 0.999f;
         inHud = false;
         vanillaDepth = 0;
+        moddedDepth = 0;
         activeGraphics = null;
         if (restore) {
             applyScaledDirect(savedR, savedG, savedB, savedA);
@@ -54,7 +57,7 @@ public final class LegacyHudShaderState {
         if (!inHud) {
             return;
         }
-        if (vanillaDepth++ == 0 && !allowModded && hudAlpha < 0.999f) {
+        if (vanillaDepth++ == 0 && moddedDepth <= 0 && !allowModded && hudAlpha < 0.999f) {
             flush();
             applyScaledDirect(savedR, savedG, savedB, savedA * hudAlpha);
         }
@@ -64,9 +67,26 @@ public final class LegacyHudShaderState {
         if (!inHud || vanillaDepth <= 0) {
             return;
         }
-        if (--vanillaDepth == 0 && !allowModded && hudAlpha < 0.999f) {
+        if (--vanillaDepth == 0 && moddedDepth <= 0 && !allowModded && hudAlpha < 0.999f) {
             flush();
             applyScaledDirect(savedR, savedG, savedB, savedA);
+        }
+    }
+
+    public static void setModdedPass(boolean active) {
+        if (!inHud) {
+            return;
+        }
+        if (active) {
+            if (moddedDepth++ == 0 && vanillaDepth > 0 && !allowModded && hudAlpha < 0.999f) {
+                flush();
+                applyScaledDirect(savedR, savedG, savedB, savedA);
+            }
+        } else if (moddedDepth > 0) {
+            if (--moddedDepth == 0 && vanillaDepth > 0 && !allowModded && hudAlpha < 0.999f) {
+                flush();
+                applyScaledDirect(savedR, savedG, savedB, savedA * hudAlpha);
+            }
         }
     }
 
@@ -78,7 +98,7 @@ public final class LegacyHudShaderState {
         savedG = g;
         savedB = b;
         savedA = a;
-        if (hudAlpha < 0.999f && (allowModded || vanillaDepth > 0)) {
+        if (hudAlpha < 0.999f && (allowModded || (vanillaDepth > 0 && moddedDepth <= 0))) {
             return a * hudAlpha;
         }
         return a;

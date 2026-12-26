@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "com.lyphodium.focushud.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BufferBuilderMixin",
+    "ColoredQuadGuiElementRenderStateMixin",
+    "GameRendererMixin",
+    "GuiRenderStateMixin",
+    "GuiRendererMixin",
+    "InGameHudMixin",
+    "ItemGuiElementRenderStateMixin",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "SpecialGuiElementRenderStateMixin",
+    "SpecialGuiElementRendererMixin",
+    "TextGuiElementRenderStateMixin",
+    "TexturedQuadGuiElementRenderStateMixin",
+    "TiledTexturedQuadGuiElementRenderStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

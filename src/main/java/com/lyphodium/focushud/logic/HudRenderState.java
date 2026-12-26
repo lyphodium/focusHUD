@@ -17,6 +17,7 @@ public final class HudRenderState {
         state.hudAlpha = Float.isFinite(alpha) ? Math.clamp(alpha, 0.0f, 1.0f) : 1.0f;
         state.extractionActive = true;
         state.vanillaPassDepth = 0;
+        state.moddedPassDepth = 0;
         state.currentElementApply = false;
         boolean dimming = active && state.hudAlpha < 0.999f;
         extractionMayApplyAlpha = dimming;
@@ -52,6 +53,15 @@ public final class HudRenderState {
         }
     }
 
+    public static void setModdedPass(boolean active) {
+        State state = STATE.get();
+        if (active) {
+            state.moddedPassDepth++;
+        } else if (state.moddedPassDepth > 0) {
+            state.moddedPassDepth--;
+        }
+    }
+
     public static boolean isHudRendering() {
         return shouldApplyToCurrentElement();
     }
@@ -72,7 +82,7 @@ public final class HudRenderState {
         if (!state.extractionActive || !state.hudActive) {
             return 1.0f;
         }
-        if (!state.allowModdedHud && state.vanillaPassDepth <= 0) {
+        if (!state.allowModdedHud && (state.vanillaPassDepth <= 0 || state.moddedPassDepth > 0)) {
             return 1.0f;
         }
         return state.hudAlpha;
@@ -95,7 +105,7 @@ public final class HudRenderState {
         if (!state.extractionActive || !state.hudActive) {
             return false;
         }
-        return state.allowModdedHud || state.vanillaPassDepth > 0;
+        return state.allowModdedHud || (state.vanillaPassDepth > 0 && state.moddedPassDepth <= 0);
     }
 
     public static boolean shouldApplyToAllElements() {
@@ -118,6 +128,7 @@ public final class HudRenderState {
     private static final class State {
         private boolean extractionActive;
         private int vanillaPassDepth;
+        private int moddedPassDepth;
         private boolean hudActive;
         private boolean allowModdedHud = true;
         private float hudAlpha = 1.0f;
@@ -126,6 +137,7 @@ public final class HudRenderState {
         private void reset() {
             extractionActive = false;
             vanillaPassDepth = 0;
+            moddedPassDepth = 0;
             hudActive = false;
             allowModdedHud = true;
             hudAlpha = 1.0f;

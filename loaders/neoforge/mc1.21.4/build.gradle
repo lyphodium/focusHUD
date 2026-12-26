@@ -1,0 +1,19 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+ext.sharedVersionSrc = "${rootDir}/versions/mc1.21.4/src/main/java"
+ext.excludedRootSources = [
+    'com/lyphodium/focushud/mixin/BufferBuilderMixin.java',
+    'com/lyphodium/focushud/mixin/ColoredQuadGuiElementRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/GuiRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/GuiRendererMixin.java',
+    'com/lyphodium/focushud/mixin/ItemGuiElementRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/SpecialGuiElementRendererMixin.java',
+    'com/lyphodium/focushud/mixin/SpecialGuiElementRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/TextGuiElementRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/TexturedQuadGuiElementRenderStateMixin.java',
+    'com/lyphodium/focushud/mixin/TiledTexturedQuadGuiElementRenderStateMixin.java'
+]
+
+apply from: "${rootDir}/loaders/neoforge/common-neoforge.gradle"

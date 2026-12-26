@@ -7,8 +7,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.lyphodium.focushud.FocusHudClient;
+import com.lyphodium.focushud.FocusHudPlatform;
 import com.lyphodium.focushud.logic.FadeAnimation;
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -22,8 +22,7 @@ import java.util.Locale;
 
 public final class FocusHudConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_PATH = FabricLoader.getInstance()
-        .getConfigDir()
+    private static final Path CONFIG_PATH = FocusHudPlatform.getConfigDir()
         .resolve("focushud.json");
 
     private static volatile FocusHudConfig config = FocusHudConfig.defaults();

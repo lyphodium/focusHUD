@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 - 2026-12-25
+
+Multi-loader release adding **NeoForge**, **Forge / legacy NeoForge `1.20.1`**, and **Quilt Loader** compatibility alongside all 8 Fabric targets.
+
+### Added
+
+- NeoForge builds for 7 Minecraft targets: `1.21.1`, `1.21.4`, `1.21.11`, `26.1`-`26.1.2`, `26.2`, `26.3`, `26.4`, and `26.4.1`, with optional YACL `IConfigScreenFactory` integration and `vanillaOnly` layer tracking (`RenderGuiLayerEvent` / `RenderHudLayerEvent`).
+- Forge / legacy NeoForge `1.20.1` build (`focushud-1.2.0+mc1.20.1-forge.jar`, Forge `[47.1,)`) with SRG refmap, `ForgeGui` event tracking, and optional YACL `ConfigScreenHandler` integration.
+- Platform helper (`FocusHudPlatform`) abstracting config directory and mod-loaded checks across Fabric, Quilt, NeoForge, and Forge.
+
+### Changed
+
+- Lowered `fabricloader` requirement on `26.x` Fabric JARs from `>=0.20.1` to `>=0.19.0` so Quilt Loader `0.30.2+` (which exposes `fabricloader 0.19.5`) loads them cleanly without extra shims.
+- Updated `custom.modmenu.links` in `fabric.mod.json` with direct Modrinth and CurseForge project links.
+- Updated NeoForge `26.4` metadata to use `iconFile` and removed deprecated `LoadingModList.get()` usage.
+
+### Fixed
+
+- Added `moddedPassDepth` / `moddedDepth` tracking in `HudRenderState` and `LegacyHudShaderState` so `vanillaOnly` accurately isolates vanilla layers on NeoForge and Forge and prevents `vanillaDepth` leaks around custom overlays.
+- Hooked Forge `1.20.1` HUD frame boundaries via `RenderGuiEvent.Pre/Post` and `RenderGuiOverlayEvent.Pre/Post` because `ForgeGui.render` overrides `Gui.render` without calling `super`.
+- Tracked `"minecraft"` namespace layers directly via `NeoForgeLayerTracker` on NeoForge `1.21.1`-`26.4` because NeoForge splits vanilla HUD elements into individual layers.
+- Fixed `collectReleases` to depend on Forge `reobfJar` so the packaged `1.20.1` Forge JAR always contains SRG-reobfuscated bytecode.
+
 ## 1.1.0 - 2026-12-25
 
 Multi-version Fabric release covering Minecraft `1.20.1`, `1.21.1`, `1.21.4`, `1.21.11`, `26.1`-`26.1.2`, `26.2`, `26.3`, `26.4`, and `26.4.1`.

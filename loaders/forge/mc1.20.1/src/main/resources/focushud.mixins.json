@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.lyphodium.focushud.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "focushud.refmap.json",
+  "client": [
+    "GameRendererMixin",
+    "InGameHudMixin",
+    "KeyMappingAccessor",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "RenderSystemMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

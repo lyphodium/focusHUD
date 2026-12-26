@@ -1,0 +1,36 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All-Rights-Reserved"
+issueTrackerURL="https://github.com/lyphodium/focusHUD/issues"
+
+[[mods]]
+modId="focushud"
+version="${version}"
+displayName="focusHUD"
+displayURL="https://github.com/lyphodium/focusHUD"
+logoFile="assets/focushud/icon.png"
+displayTest="IGNORE_ALL_VERSION"
+authors="lyphodium"
+credits="Ambar-Bochka Team"
+description="Smoothly dims the HUD when you are idle or unfocused, with configurable timing, opacity, easing curves, and activity triggers."
+
+[[dependencies.focushud]]
+modId="forge"
+mandatory=true
+versionRange="[47.1,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.focushud]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.focushud]]
+modId="yet_another_config_lib_v3"
+mandatory=false
+versionRange="[3.6,)"
+ordering="NONE"
+side="CLIENT"
